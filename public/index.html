@@ -101,7 +101,71 @@ function drawLine(canvas, series, colors, maxY=100, log=false){const c=canvas,ct
 const web=Array.from({length:61},(_,i)=>Math.max(2,10+6*Math.sin(i*.5)+(i%13===0?35:0)));
 const upload=Array.from({length:61},(_,i)=>i>=25&&i<=27?82:0);
 const rf=Array.from({length:61},(_,i)=>i>=3&&i<=45?88+4*Math.sin(i*.9):0);
-drawLine(document.getElementById('simChart'),[web,upload,rf],['#718096','#c77800','#cf3030'],100,false);
+
+function drawSimulation(currentMinute){
+  const c=document.getElementById('simChart');
+  const ctx=c.getContext('2d');
+  const W=c.width,H=c.height,p=42;
+  ctx.clearRect(0,0,W,H);
+
+  // Fixed 0-60 minute axes so the timeline grows left-to-right.
+  ctx.strokeStyle='#dfe5ec';
+  ctx.fillStyle='#64748b';
+  ctx.font='12px Arial';
+  for(let i=0;i<=5;i++){
+    const y=p+(H-2*p)*i/5;
+    ctx.beginPath(); ctx.moveTo(p,y); ctx.lineTo(W-p,y); ctx.stroke();
+    const label=100-i*20;
+    ctx.fillText(label+'%',5,y+4);
+  }
+  for(let m=0;m<=60;m+=10){
+    const x=p+(W-2*p)*m/60;
+    ctx.fillText(m+'m',x-8,H-12);
+  }
+
+  if(currentMinute<=0) return;
+
+  const series=[
+    {data:web,color:'#718096',width:2},
+    {data:upload,color:'#c77800',width:2},
+    {data:rf,color:'#cf3030',width:3}
+  ];
+
+  series.forEach(s=>{
+    ctx.strokeStyle=s.color;
+    ctx.lineWidth=s.width;
+    ctx.beginPath();
+    for(let i=0;i<=Math.min(currentMinute,60);i++){
+      const x=p+(W-2*p)*i/60;
+      const y=H-p-(s.data[i]/100)*(H-2*p);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  });
+
+  // Current-time cursor.
+  const cx=p+(W-2*p)*Math.min(currentMinute,60)/60;
+  ctx.save();
+  ctx.setLineDash([5,5]);
+  ctx.strokeStyle='#3157d5';
+  ctx.beginPath(); ctx.moveTo(cx,p); ctx.lineTo(cx,H-p); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle='#3157d5';
+  ctx.fillText('현재 '+currentMinute+'분',Math.min(cx+5,W-100),p+12);
+
+  // RF-27 starts at +3 minutes; only annotate after it has occurred.
+  if(currentMinute>=3){
+    const rx=p+(W-2*p)*3/60;
+    ctx.save();
+    ctx.setLineDash([4,4]);
+    ctx.strokeStyle='#cf3030';
+    ctx.beginPath(); ctx.moveTo(rx,p); ctx.lineTo(rx,H-p); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='#cf3030';
+    ctx.fillText('RF-27 시작',rx+5,p+28);
+  }
+}
+drawSimulation(0);
 let timer=null, minute=0, baselineDone=false, paused=false, examStart=null;
 
 function pad2(n){ return String(n).padStart(2,'0'); }
@@ -124,6 +188,7 @@ function setDetectedState(){
 
   document.getElementById('status').textContent='탐지시점 일시정지';
   document.getElementById('elapsed').textContent='5분';
+  drawSimulation(5);
   document.getElementById('clock').textContent=fmtTime(addMinutes(examStart,5));
   document.getElementById('sustained').textContent='1';
   document.getElementById('anom').textContent='1';
@@ -145,6 +210,7 @@ function setDetectedState(){
 
 function renderMinute(){
   if(!examStart) return;
+  drawSimulation(minute);
   document.getElementById('clock').textContent=fmtTime(addMinutes(examStart,minute));
   document.getElementById('elapsed').textContent=minute+'분';
 
@@ -212,6 +278,7 @@ document.getElementById('start').onclick=function(){
   document.getElementById('jump').disabled=false;
   document.getElementById('pause').textContent='⏸ 일시정지';
   document.getElementById('status').textContent='시험 진행 중';
+  drawSimulation(minute);
   runTimer();
 };
 
@@ -249,6 +316,7 @@ document.getElementById('reset').onclick=function(){
   document.getElementById('sustained').textContent='0';
   document.getElementById('anom').textContent='0';
   document.getElementById('prog').style.width='0';
+  drawSimulation(0);
   document.getElementById('baseline').disabled=false;
   document.getElementById('start').disabled=true;
   document.getElementById('pause').disabled=true;
