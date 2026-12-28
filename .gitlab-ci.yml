@@ -5,6 +5,8 @@ stages:
 build:
   stage: build
   image: alpine:3.20
+  tags:
+    - homepage-test
   script:
     - rm -rf dist
     - cp -r public dist
@@ -16,6 +18,8 @@ build:
 pages:
   stage: deploy
   image: alpine:3.20
+  tags:
+    - homepage-test
   dependencies:
     - build
   script:
