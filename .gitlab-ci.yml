@@ -1,0 +1,28 @@
+stages:
+  - build
+  - deploy
+
+build:
+  stage: build
+  image: alpine:3.20
+  script:
+    - rm -rf dist
+    - cp -r public dist
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 day
+
+pages:
+  stage: deploy
+  image: alpine:3.20
+  dependencies:
+    - build
+  script:
+    - rm -rf public
+    - mv dist public
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
