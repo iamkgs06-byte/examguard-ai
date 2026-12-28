@@ -15,7 +15,7 @@ build:
       - dist/
     expire_in: 1 day
 
-pages:
+deploy-pages:
   stage: deploy
   image: alpine:3.20
   tags:
@@ -23,10 +23,8 @@ pages:
   dependencies:
     - build
   script:
-    - rm -rf public
-    - mv dist public
-  artifacts:
-    paths:
-      - public
+    - echo "Preparing ExamGuard AI for GitLab Pages"
+  pages:
+    publish: dist
   only:
     - main
